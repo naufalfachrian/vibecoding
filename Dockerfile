@@ -83,10 +83,24 @@ RUN apt-get update \
         bubblewrap \
         ssh \
         supervisor \
+        rabbitmq-server \
         libvips-tools \
     && locale-gen en_US.UTF-8 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
+
+# ============================================================
+# RabbitMQ
+# Apps in this container can use amqp://guest:guest@127.0.0.1:5672/%2F.
+# Start: sudo -H -u rabbitmq rabbitmq-server -detached
+# Ready: sudo -H -u rabbitmq rabbitmq-diagnostics -q check_running
+# Stop:  sudo -H -u rabbitmq rabbitmqctl shutdown
+# ============================================================
+
+COPY --chmod=0644 <<'RABBITMQ_CONFIG' /etc/rabbitmq/rabbitmq.conf
+listeners.tcp.1 = 127.0.0.1:5672
+RABBITMQ_CONFIG
 
 
 # ============================================================
