@@ -487,6 +487,17 @@ vibecoding
 HOSTNAME_FILE
 
 
+# PostgreSQL runs on demand. Start it with sudo service postgresql start.
+RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d \
+    && chmod 0755 /usr/sbin/policy-rc.d \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends postgresql \
+    && psql --version \
+    && rm -f /usr/sbin/policy-rc.d \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+
 # ============================================================
 # OpenAI Codex
 #
