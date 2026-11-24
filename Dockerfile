@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM docker.io/library/ubuntu:24.04 AS base
+FROM docker.io/library/ubuntu:24.04 AS vibecoding
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -75,7 +75,8 @@ RUN apt-get update \
         libxml2-dev \
         libxml2-utils \
         poppler-utils \
-        default-mysql-client \
+        mariadb-server \
+        mariadb-client \
         libz3-dev \
         zlib1g-dev \
         sqlite3 \
@@ -106,7 +107,7 @@ RABBITMQ_CONFIG
 # ============================================================
 # Python tooling
 #
-# Official uv binaries are shared by both images. Use uv/venv
+# Official uv binaries are installed in the image. Use uv/venv
 # for project dependencies rather than changing system Python.
 # ============================================================
 
@@ -120,7 +121,9 @@ RUN uv --version \
     && rg --version \
     && xmllint --version \
     && pdftotext -v \
-    && mysql --version
+    && mysql --version \
+    && mariadb --version \
+    && mariadbd --version
 
 
 # ============================================================
@@ -278,7 +281,7 @@ RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
 
 
 # ============================================================
-# Browser inspection and screenshots — shared by both images
+# Browser inspection and screenshots
 #
 # Install Chromium and its Linux dependencies during the build,
 # rather than relying on a browser cached in an existing container.
@@ -399,11 +402,19 @@ RUN printf '%s\n' \
 ENV PATH="/home/${DEV_USER}/.local/bin:/home/${DEV_USER}/.local/share/swiftly/bin:/opt/java/bin:${PATH}"
 
 
+# PostgreSQL runs on demand. Start it with sudo service postgresql start.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends postgresql \
+    && psql --version \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+
 # ============================================================
 # Package installation is finished.
 #
 # Remove policy-rc.d so services can be started manually from
-# inside the running devbox.
+# inside the running container.
 # ============================================================
 
 USER root
@@ -412,13 +423,15 @@ RUN rm -f /usr/sbin/policy-rc.d \
     && mkdir -p \
         /run/php \
         /run/nginx \
+    && install -d -m 0755 -o mysql -g mysql /run/mysqld \
+    && install -d -m 2775 -o postgres -g postgres /run/postgresql \
     && chown -R "${DEV_UID}:${DEV_GID}" "/home/${DEV_USER}"
 
 
 # The runtime may mount its own /etc/hostname. Update that file at
-# startup as well as storing a default in each image. The existing
+# startup as well as storing a default in the image. The existing
 # passwordless sudo setup lets the dev account perform this write.
-COPY --chmod=0755 <<'ENTRYPOINT_SCRIPT' /usr/local/bin/devbox-entrypoint
+COPY --chmod=0755 <<'ENTRYPOINT_SCRIPT' /usr/local/bin/vibecoding-entrypoint
 #!/bin/sh
 set -eu
 : "${CONTAINER_HOSTNAME:?Image must define CONTAINER_HOSTNAME}"
@@ -432,49 +445,8 @@ fi
 exec "$@"
 ENTRYPOINT_SCRIPT
 
-ENTRYPOINT ["/usr/local/bin/devbox-entrypoint"]
+ENTRYPOINT ["/usr/local/bin/vibecoding-entrypoint"]
 
-
-# ============================================================
-# Runtime
-#
-# Quadlet/Podman owns the container lifecycle.
-# ============================================================
-
-USER ${DEV_USER}
-
-WORKDIR /home/${DEV_USER}/Developer
-
-CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/supervisord.conf"]
-
-
-# ============================================================
-# devbox — development tools without an AI coding agent
-#
-# podman build --target devbox -t devbox:latest -f Dockerfile .
-# Use --hostname devbox (or HostName=devbox in Quadlet) at runtime.
-# ============================================================
-
-FROM base AS devbox
-
-ENV CONTAINER_HOSTNAME=devbox
-
-COPY --chmod=0644 <<'HOSTNAME_FILE' /etc/hostname
-devbox
-HOSTNAME_FILE
-
-
-# ============================================================
-# vibecoding — devbox plus OpenAI Codex and model shortcuts
-#
-# podman build --target vibecoding -t vibecoding:latest -f Dockerfile .
-# Use --hostname vibecoding (or HostName=vibecoding in Quadlet).
-# This is the default target when --target is omitted.
-# ============================================================
-
-FROM devbox AS vibecoding
-
-USER root
 
 ARG CODEX_VERSION=latest
 ARG PLAYWRIGHT_MCP_VERSION=latest
@@ -485,17 +457,6 @@ ENV CONTAINER_HOSTNAME=vibecoding
 COPY --chmod=0644 <<'HOSTNAME_FILE' /etc/hostname
 vibecoding
 HOSTNAME_FILE
-
-
-# PostgreSQL runs on demand. Start it with sudo service postgresql start.
-RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d \
-    && chmod 0755 /usr/sbin/policy-rc.d \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends postgresql \
-    && psql --version \
-    && rm -f /usr/sbin/policy-rc.d \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
 
 
 # ============================================================
@@ -511,7 +472,7 @@ RUN npm install -g "@openai/codex@${CODEX_VERSION}" \
 
 
 # ============================================================
-# Browser MCP tools — vibecoding only
+# Browser MCP tools — vibecoding
 #
 # Reuse the shared Chromium install; no runtime npx downloads.
 # System defaults survive a mounted ~/.codex or dev home and
@@ -545,7 +506,7 @@ tool_timeout_sec = 120
 CODEX_MCP_CONFIG
 
 
-# Model shortcuts are only added to the vibecoding image.
+# Model shortcuts
 RUN printf '%s\n' \
         '' \
         '# ------------------------------------------------------------' \
@@ -602,3 +563,7 @@ RUN printf '%s\n' \
         "/home/${DEV_USER}/.bashrc"
 
 USER ${DEV_USER}
+
+WORKDIR /home/${DEV_USER}/Developer
+
+CMD ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/supervisord.conf"]
