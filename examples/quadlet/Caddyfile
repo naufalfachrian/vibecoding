@@ -1,0 +1,6 @@
+:80 {
+	root * /var/www/html
+	php_fastcgi unix//run/php/php8.4-fpm.sock
+	file_server
+	log
+}

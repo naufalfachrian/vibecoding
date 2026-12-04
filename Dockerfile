@@ -193,7 +193,7 @@ RUN set -eux; \
 
 
 # ============================================================
-# PHP 8.4 + Nginx
+# PHP 8.4 + Caddy
 # ============================================================
 
 # Use the signed Sury APT repository instead of the Launchpad PPA.
@@ -208,7 +208,7 @@ RUN set -eux; \
         "$VERSION_CODENAME" > /etc/apt/sources.list.d/php.sources; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-        nginx \
+        caddy \
         php8.4 \
         php8.4-cli \
         php8.4-fpm \
@@ -225,9 +225,14 @@ RUN set -eux; \
         php8.4-xml \
         php8.4-zip \
     && php --version \
-    && nginx -v \
+    && caddy version \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
+COPY --chmod=0644 examples/quadlet/Caddyfile /etc/caddy/Caddyfile
+
+RUN install -D -m 0644 /usr/share/caddy/index.html /var/www/html/index.html \
+    && caddy validate --config /etc/caddy/Caddyfile
 
 
 # ============================================================
@@ -269,15 +274,37 @@ ENV JAVA_HOME=/opt/java
 
 
 # ============================================================
-# Node.js 24 LTS + npm
+# Bun + Node.js 24 LTS
 # ============================================================
 
-RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
-    && apt-get install -y --no-install-recommends nodejs \
-    && node --version \
-    && npm --version \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+COPY --from=docker.io/oven/bun:1-slim /usr/local/bin/bun /usr/local/bin/bun
+# Keep the Node.js runtime for tools with a node shebang and CommonJS scripts.
+COPY --from=docker.io/library/node:24-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+
+RUN ln -s bun /usr/local/bin/bunx \
+    && ln -s node /usr/local/bin/nodejs \
+    && bun --version \
+    && node --version
+
+# Scope the system-wide install paths to this build step so the dev user can
+# install global packages in their own home at runtime.
+ARG PLAYWRIGHT_VERSION=latest
+ARG CODEX_VERSION=latest
+ARG PLAYWRIGHT_MCP_VERSION=latest
+ARG CHROME_DEVTOOLS_MCP_VERSION=latest
+
+RUN BUN_INSTALL_GLOBAL_DIR=/opt/bun/global \
+    BUN_INSTALL_BIN=/usr/local/bin \
+    PUPPETEER_SKIP_DOWNLOAD=true \
+    bun add --global \
+        "playwright@${PLAYWRIGHT_VERSION}" \
+        "@openai/codex@${CODEX_VERSION}" \
+        "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" \
+        "chrome-devtools-mcp@${CHROME_DEVTOOLS_MCP_VERSION}" \
+    && bun pm cache rm \
+    && codex --version \
+    && playwright-mcp --help >/dev/null \
+    && chrome-devtools-mcp --help >/dev/null
 
 
 # ============================================================
@@ -289,17 +316,13 @@ RUN curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
 # NODE_PATH also makes Playwright available to node -e / CommonJS scripts.
 # ============================================================
 
-ARG PLAYWRIGHT_VERSION=latest
-
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/playwright \
-    NODE_PATH=/usr/local/lib/node_modules
+    NODE_PATH=/opt/bun/global/node_modules
 
-RUN npm install -g --prefix /usr/local "playwright@${PLAYWRIGHT_VERSION}" \
-    && playwright install --with-deps chromium \
+RUN playwright install --with-deps chromium \
     && ln -s "$(node -p 'require("playwright").chromium.executablePath()')" /usr/local/bin/chromium \
     && chmod -R a+rX /opt/playwright \
     && playwright --version \
-    && npm cache clean --force \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -375,6 +398,7 @@ RUN runuser -u "${DEV_USER}" -- \
 #
 # Includes:
 # - ~/.local/bin
+# - ~/.bun/bin
 # - Swift / swiftly
 # ============================================================
 
@@ -383,7 +407,7 @@ RUN printf '%s\n' \
         '# ------------------------------------------------------------' \
         '# User-local tools' \
         '# ------------------------------------------------------------' \
-        'export PATH="$HOME/.local/bin:$PATH"' \
+        'export PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH"' \
         '' \
         '# ------------------------------------------------------------' \
         '# Swift / swiftly' \
@@ -399,7 +423,7 @@ RUN printf '%s\n' \
 
 # Also make these tools available when executing commands directly
 # with `podman exec`, without relying on an interactive shell.
-ENV PATH="/home/${DEV_USER}/.local/bin:/home/${DEV_USER}/.local/share/swiftly/bin:/opt/java/bin:${PATH}"
+ENV PATH="/home/${DEV_USER}/.local/bin:/home/${DEV_USER}/.bun/bin:/home/${DEV_USER}/.local/share/swiftly/bin:/opt/java/bin:${PATH}"
 
 
 # PostgreSQL runs on demand. Start it with sudo service postgresql start.
@@ -420,9 +444,7 @@ RUN apt-get update \
 USER root
 
 RUN rm -f /usr/sbin/policy-rc.d \
-    && mkdir -p \
-        /run/php \
-        /run/nginx \
+    && mkdir -p /run/php \
     && install -d -m 0755 -o mysql -g mysql /run/mysqld \
     && install -d -m 2775 -o postgres -g postgres /run/postgresql \
     && chown -R "${DEV_UID}:${DEV_GID}" "/home/${DEV_USER}"
@@ -448,10 +470,6 @@ ENTRYPOINT_SCRIPT
 ENTRYPOINT ["/usr/local/bin/vibecoding-entrypoint"]
 
 
-ARG CODEX_VERSION=latest
-ARG PLAYWRIGHT_MCP_VERSION=latest
-ARG CHROME_DEVTOOLS_MCP_VERSION=latest
-
 ENV CONTAINER_HOSTNAME=vibecoding
 
 COPY --chmod=0644 <<'HOSTNAME_FILE' /etc/hostname
@@ -460,31 +478,32 @@ HOSTNAME_FILE
 
 
 # ============================================================
-# OpenAI Codex
-#
-# Installed globally; credentials/config remain under the
-# runtime user's home.
+# Google Antigravity CLI
 # ============================================================
 
-RUN npm install -g "@openai/codex@${CODEX_VERSION}" \
-    && npm cache clean --force \
-    && codex --version
+# Install outside the dev home so the binary is available with mounted state.
+RUN set -eu; \
+    agy_install_dir="$(mktemp -d)"; \
+    chown "${DEV_UID}:${DEV_GID}" "$agy_install_dir"; \
+    curl -fsSL https://antigravity.google/cli/install.sh -o "$agy_install_dir/install.sh"; \
+    runuser -u "${DEV_USER}" -- env HOME="$agy_install_dir" \
+        bash "$agy_install_dir/install.sh"; \
+    install -m 0755 "$agy_install_dir/.local/bin/agy" /usr/local/bin/agy; \
+    runuser -u "${DEV_USER}" -- env HOME="$agy_install_dir" /usr/local/bin/agy --version; \
+    rm -rf "$agy_install_dir"; \
+    install -d -m 0700 -o "${DEV_UID}" -g "${DEV_GID}" \
+        "/home/${DEV_USER}/.gemini" \
+        "/home/${DEV_USER}/.gemini/antigravity-cli" \
+        "/home/${DEV_USER}/.gemini/antigravity-cli/conversations"
 
 
 # ============================================================
 # Browser MCP tools — vibecoding
 #
-# Reuse the shared Chromium install; no runtime npx downloads.
+# Reuse the shared Chromium and the MCP tools installed at build time.
 # System defaults survive a mounted ~/.codex or dev home and
 # allow the user's Codex configuration to override these settings.
 # ============================================================
-
-RUN PUPPETEER_SKIP_DOWNLOAD=true npm install -g --prefix /usr/local \
-        "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" \
-        "chrome-devtools-mcp@${CHROME_DEVTOOLS_MCP_VERSION}" \
-    && playwright-mcp --help >/dev/null \
-    && chrome-devtools-mcp --help >/dev/null \
-    && npm cache clean --force
 
 COPY --chmod=0644 <<'CODEX_MCP_CONFIG' /etc/codex/config.toml
 [mcp_servers.playwright]
