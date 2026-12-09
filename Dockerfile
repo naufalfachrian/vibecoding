@@ -435,6 +435,22 @@ RUN apt-get update \
 
 
 # ============================================================
+# Tailscale
+# ============================================================
+
+RUN curl -fsSLo /usr/share/keyrings/tailscale-archive-keyring.gpg \
+        https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg \
+    && curl -fsSLo /etc/apt/sources.list.d/tailscale.list \
+        https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends tailscale \
+    && tailscale version \
+    && tailscaled --version \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+
+# ============================================================
 # Package installation is finished.
 #
 # Remove policy-rc.d so services can be started manually from
