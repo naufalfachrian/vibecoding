@@ -592,6 +592,42 @@ RUN printf '%s\n' \
         '    command codex --model gpt-5.5 --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
         '}' \
         '' \
+        '# ------------------------------------------------------------' \
+        '# Antigravity CLI (agy) — Auto mode' \
+        '# ------------------------------------------------------------' \
+        '' \
+        'neon4() {' \
+        '    command agy --model gemini-4-neon-high --mode auto "$@"' \
+        '}' \
+        '' \
+        'carbon4() {' \
+        '    command agy --model gemini-4-carbon-high --mode auto "$@"' \
+        '}' \
+        '' \
+        'hydrogen4() {' \
+        '    command agy --model gemini-4-hydrogen-high --mode auto "$@"' \
+        '}' \
+        '' \
+        'orchneon() {' \
+        '    command agy --model gemini-pro-orchestrator-neon --mode auto "$@"' \
+        '}' \
+        '' \
+        'orchcarbon() {' \
+        '    command agy --model gemini-pro-orchestrator --mode auto "$@"' \
+        '}' \
+        '' \
+        'orchargon() {' \
+        '    command agy --model gemini-pro-orchestrator-argon --mode auto "$@"' \
+        '}' \
+        '' \
+        'opus55() {' \
+        '    command agy --model claude-opus-5-5-high --mode auto "$@"' \
+        '}' \
+        '' \
+        'sonnet55() {' \
+        '    command agy --model claude-sonnet-5-5-high --mode auto "$@"' \
+        '}' \
+        '' \
         >> "/home/${DEV_USER}/.bashrc" \
     && chown \
         "${DEV_UID}:${DEV_GID}" \
