@@ -552,6 +552,10 @@ RUN printf '%s\n' \
         '    command codex --model gpt-6.2-sol --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
         '}' \
         '' \
+        'astra63() {' \
+        '    command codex --model gpt-6.3-astra --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
+        '}' \
+        '' \
         'astra62() {' \
         '    command codex --model gpt-6.2-astra --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
         '}' \
