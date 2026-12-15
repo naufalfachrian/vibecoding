@@ -17,11 +17,13 @@ Volume=%h/.codex:/home/dev/.codex:rw
 Volume=%h/.agents:/home/dev/.agents:rw
 Volume=vibecoding-agy-config:/home/dev/.gemini:copy
 Volume=vibecoding-agy-history:/home/dev/.gemini/antigravity-cli/conversations:copy
+Volume=vibecoding-gh-config:/home/dev/.config/gh:copy
 Volume=%h/.container-prefix/vibecoding/var/log:/var/log:rw
 Volume=%h/.container-prefix/vibecoding/etc/caddy:/etc/caddy:ro
 Volume=%h/.container-prefix/vibecoding/etc/supervisor/conf.d:/etc/supervisor/conf.d:rw
 Volume=vibecoding-postgresql:/var/lib/postgresql:copy
 Volume=vibecoding-mariadb:/var/lib/mysql:copy
+Volume=vibecoding-tailscale:/var/lib/tailscale:copy
 Exec=/usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf
 PodmanArgs=--stop-timeout=120
 

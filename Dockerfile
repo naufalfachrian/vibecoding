@@ -444,6 +444,7 @@ RUN curl -fsSLo /usr/share/keyrings/tailscale-archive-keyring.gpg \
         https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list \
     && apt-get update \
     && apt-get install -y --no-install-recommends tailscale \
+    && install -d -m 0700 -o root -g root /var/lib/tailscale \
     && tailscale version \
     && tailscaled --version \
     && apt-get clean \
@@ -463,6 +464,9 @@ RUN rm -f /usr/sbin/policy-rc.d \
     && mkdir -p /run/php \
     && install -d -m 0755 -o mysql -g mysql /run/mysqld \
     && install -d -m 2775 -o postgres -g postgres /run/postgresql \
+    && install -d -m 0700 -o "${DEV_UID}" -g "${DEV_GID}" \
+        "/home/${DEV_USER}/.config" \
+        "/home/${DEV_USER}/.config/gh" \
     && chown -R "${DEV_UID}:${DEV_GID}" "/home/${DEV_USER}"
 
 
@@ -597,39 +601,39 @@ RUN printf '%s\n' \
         '}' \
         '' \
         '# ------------------------------------------------------------' \
-        '# Antigravity CLI (agy) — Auto mode' \
+        '# Antigravity CLI (agy) — Dangerous mode: skip all permissions' \
         '# ------------------------------------------------------------' \
         '' \
         'neon4() {' \
-        '    command agy --model gemini-4-neon-high --mode auto "$@"' \
+        '    command agy --model gemini-4-neon-high --dangerously-skip-permissions "$@"' \
         '}' \
         '' \
         'carbon4() {' \
-        '    command agy --model gemini-4-carbon-high --mode auto "$@"' \
+        '    command agy --model gemini-4-carbon-high --dangerously-skip-permissions "$@"' \
         '}' \
         '' \
         'hydrogen4() {' \
-        '    command agy --model gemini-4-hydrogen-high --mode auto "$@"' \
+        '    command agy --model gemini-4-hydrogen-high --dangerously-skip-permissions "$@"' \
         '}' \
         '' \
         'orchneon() {' \
-        '    command agy --model gemini-pro-orchestrator-neon --mode auto "$@"' \
+        '    command agy --model gemini-pro-orchestrator-neon --dangerously-skip-permissions "$@"' \
         '}' \
         '' \
         'orchcarbon() {' \
-        '    command agy --model gemini-pro-orchestrator --mode auto "$@"' \
+        '    command agy --model gemini-pro-orchestrator --dangerously-skip-permissions "$@"' \
         '}' \
         '' \
         'orchargon() {' \
-        '    command agy --model gemini-pro-orchestrator-argon --mode auto "$@"' \
+        '    command agy --model gemini-pro-orchestrator-argon --dangerously-skip-permissions "$@"' \
         '}' \
         '' \
         'opus55() {' \
-        '    command agy --model claude-opus-5-5-high --mode auto "$@"' \
+        '    command agy --model claude-opus-5-5-high --dangerously-skip-permissions "$@"' \
         '}' \
         '' \
         'sonnet55() {' \
-        '    command agy --model claude-sonnet-5-5-high --mode auto "$@"' \
+        '    command agy --model claude-sonnet-5-5-high --dangerously-skip-permissions "$@"' \
         '}' \
         '' \
         >> "/home/${DEV_USER}/.bashrc" \

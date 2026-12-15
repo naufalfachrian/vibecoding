@@ -35,6 +35,8 @@ Open a development shell with `podman exec -it --user dev --env HOME=/home/dev v
 
 Run `agy` as `dev` and sign in on first launch. Two named Podman volumes survive container replacement. `vibecoding-agy-config` holds `~/.gemini`, including CLI settings and shared Gemini configuration. `vibecoding-agy-history` holds saved conversations at `~/.gemini/antigravity-cli/conversations`.
 
+Named Podman volumes also persist GitHub CLI and Tailscale credentials across container replacements. `vibecoding-gh-config` stores `~/.config/gh` for `gh auth login`, and `vibecoding-tailscale` stores `/var/lib/tailscale` for `tailscaled` node state.
+
 Supervisor reads its snippets from `~/.container-prefix/vibecoding/etc/supervisor/conf.d`. Both this directory and the log directory are mounted read-write. If upgrading from `~/.prefix-vibecoding`, stop the old unit and copy any custom snippets and logs you want to keep into the corresponding new directories before running the setup above.
 
 ## Start and stop services
