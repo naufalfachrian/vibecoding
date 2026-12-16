@@ -400,7 +400,19 @@ RUN runuser -u "${DEV_USER}" -- \
 # - ~/.local/bin
 # - ~/.bun/bin
 # - Swift / swiftly
+# - tmux
 # ============================================================
+
+RUN printf '%s\n' \
+        'set -g mouse on' \
+        'set -g history-limit 50000' \
+        'set -s set-clipboard on' \
+        'set -g allow-passthrough on' \
+        > "/home/${DEV_USER}/.tmux.conf" \
+    && chmod 0644 "/home/${DEV_USER}/.tmux.conf" \
+    && chown \
+        "${DEV_UID}:${DEV_GID}" \
+        "/home/${DEV_USER}/.tmux.conf"
 
 RUN printf '%s\n' \
         '' \
@@ -414,6 +426,15 @@ RUN printf '%s\n' \
         '# ------------------------------------------------------------' \
         'if [ -f "$HOME/.local/share/swiftly/env.sh" ]; then' \
         '    . "$HOME/.local/share/swiftly/env.sh"' \
+        'fi' \
+        '' \
+        '# ------------------------------------------------------------' \
+        '# tmux' \
+        '# ------------------------------------------------------------' \
+        'alias tm="tmux attach -t"' \
+        '' \
+        'if [ -f "$HOME/.tmux.conf" ] && command -v tmux >/dev/null 2>&1 && tmux list-sessions >/dev/null 2>&1; then' \
+        '    tmux source-file "$HOME/.tmux.conf" >/dev/null 2>&1 || true' \
         'fi' \
         '' \
         >> "/home/${DEV_USER}/.bashrc" \
