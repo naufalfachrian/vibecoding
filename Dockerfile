@@ -567,97 +567,63 @@ CODEX_MCP_CONFIG
 
 
 # Model shortcuts
-RUN printf '%s\n' \
-        '' \
-        '# ------------------------------------------------------------' \
-        '# Codex — Approve for me: sandboxed, with automatic review' \
-        '# ------------------------------------------------------------' \
-        '' \
-        'sol62() {' \
-        '    command codex --model gpt-6.2-sol --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'astra63() {' \
-        '    command codex --model gpt-6.3-astra --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'astra62() {' \
-        '    command codex --model gpt-6.2-astra --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'astra6() {' \
-        '    command codex --model gpt-6-astra --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'sol6() {' \
-        '    command codex --model gpt-6-sol --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'sol61() {' \
-        '    command codex --model gpt-6.1-sol --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'terra61() {' \
-        '    command codex --model gpt-6.1-terra --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'luna6() {' \
-        '    command codex --model gpt-6-luna --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'sol56() {' \
-        '    command codex --model gpt-5.6-sol --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'terra56() {' \
-        '    command codex --model gpt-5.6-terra --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'luna56() {' \
-        '    command codex --model gpt-5.6-luna --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        'gpt55() {' \
-        '    command codex --model gpt-5.5 --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"' \
-        '}' \
-        '' \
-        '# ------------------------------------------------------------' \
-        '# Antigravity CLI (agy) — Dangerous mode: skip all permissions' \
-        '# ------------------------------------------------------------' \
-        '' \
-        'neon4() {' \
-        '    command agy --model gemini-4-neon-high --dangerously-skip-permissions "$@"' \
-        '}' \
-        '' \
-        'carbon4() {' \
-        '    command agy --model gemini-4-carbon-high --dangerously-skip-permissions "$@"' \
-        '}' \
-        '' \
-        'hydrogen4() {' \
-        '    command agy --model gemini-4-hydrogen-high --dangerously-skip-permissions "$@"' \
-        '}' \
-        '' \
-        'orchneon() {' \
-        '    command agy --model gemini-pro-orchestrator-neon --dangerously-skip-permissions "$@"' \
-        '}' \
-        '' \
-        'orchcarbon() {' \
-        '    command agy --model gemini-pro-orchestrator --dangerously-skip-permissions "$@"' \
-        '}' \
-        '' \
-        'orchargon() {' \
-        '    command agy --model gemini-pro-orchestrator-argon --dangerously-skip-permissions "$@"' \
-        '}' \
-        '' \
-        'opus55() {' \
-        '    command agy --model claude-opus-5-5-high --dangerously-skip-permissions "$@"' \
-        '}' \
-        '' \
-        'sonnet55() {' \
-        '    command agy --model claude-sonnet-5-5-high --dangerously-skip-permissions "$@"' \
-        '}' \
-        '' \
-        >> "/home/${DEV_USER}/.bashrc" \
+RUN set -eu; \
+    { \
+        printf '%s\n' \
+            '' \
+            '# ------------------------------------------------------------' \
+            '# Codex — Approve for me: sandboxed, with automatic review' \
+            '# ------------------------------------------------------------' \
+            ''; \
+        emit_codex() { \
+            alias_name="$1"; model="$2"; efforts="$3"; \
+            printf '%s() {\n    command codex --model %s --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review "$@"\n}\n\n' \
+                "$alias_name" "$model"; \
+            for effort in $efforts; do \
+                printf '%s-%s() {\n    command codex --model %s --sandbox workspace-write --ask-for-approval on-request --config approvals_reviewer=auto_review --config model_reasoning_effort=%s "$@"\n}\n\n' \
+                    "$alias_name" "$effort" "$model" "$effort"; \
+            done; \
+        }; \
+        emit_codex sol62   gpt-6.2-sol   "low medium high xhigh max ultra"; \
+        emit_codex astra63 gpt-6.3-astra "low medium high xhigh max ultra persistent"; \
+        emit_codex astra62 gpt-6.2-astra "low medium high xhigh max ultra"; \
+        emit_codex astra6  gpt-6-astra   "low medium high xhigh max ultra"; \
+        emit_codex sol6    gpt-6-sol     "low medium high xhigh max ultra"; \
+        emit_codex sol61   gpt-6.1-sol   "low medium high xhigh max ultra"; \
+        emit_codex terra61 gpt-6.1-terra "low medium high xhigh max ultra"; \
+        emit_codex luna6   gpt-6-luna    "low medium high xhigh max"; \
+        emit_codex sol56   gpt-5.6-sol   "low medium high xhigh max ultra"; \
+        emit_codex terra56 gpt-5.6-terra "low medium high xhigh max ultra"; \
+        emit_codex luna56  gpt-5.6-luna  "low medium high xhigh max"; \
+        emit_codex gpt55   gpt-5.5       "low medium high"; \
+        printf '%s\n' \
+            '# ------------------------------------------------------------' \
+            '# Antigravity CLI (agy) — Dangerous mode: skip all permissions' \
+            '# ------------------------------------------------------------' \
+            ''; \
+        emit_agy() { \
+            alias_name="$1"; model_base="$2"; default_effort="$3"; efforts="$4"; \
+            if [ -n "$default_effort" ]; then \
+                printf '%s() {\n    command agy --model %s-%s --dangerously-skip-permissions "$@"\n}\n\n' \
+                    "$alias_name" "$model_base" "$default_effort"; \
+                for effort in $efforts; do \
+                    printf '%s-%s() {\n    command agy --model %s-%s --dangerously-skip-permissions "$@"\n}\n\n' \
+                        "$alias_name" "$effort" "$model_base" "$effort"; \
+                done; \
+            else \
+                printf '%s() {\n    command agy --model %s --dangerously-skip-permissions "$@"\n}\n\n' \
+                    "$alias_name" "$model_base"; \
+            fi; \
+        }; \
+        emit_agy neon4      gemini-4-neon                 high "low medium high xhigh"; \
+        emit_agy carbon4    gemini-4-carbon               high "low medium high"; \
+        emit_agy hydrogen4  gemini-4-hydrogen             high "low medium high xhigh"; \
+        emit_agy orchneon   gemini-pro-orchestrator-neon  ""   ""; \
+        emit_agy orchcarbon gemini-pro-orchestrator       ""   ""; \
+        emit_agy orchargon  gemini-pro-orchestrator-argon ""   ""; \
+        emit_agy opus55     claude-opus-5-5               high "low medium high"; \
+        emit_agy sonnet55   claude-sonnet-5-5             high "low medium high"; \
+    } >> "/home/${DEV_USER}/.bashrc" \
     && chown \
         "${DEV_UID}:${DEV_GID}" \
         "/home/${DEV_USER}/.bashrc"
