@@ -617,6 +617,7 @@ RUN set -eu; \
         }; \
         emit_agy neon4      gemini-4-neon                 high "low medium high xhigh"; \
         emit_agy carbon4    gemini-4-carbon               high "low medium high"; \
+        emit_agy helium4    gemini-helium                 high "low medium high xhigh"; \
         emit_agy hydrogen4  gemini-4-hydrogen             high "low medium high xhigh"; \
         emit_agy orchneon   gemini-pro-orchestrator-neon  ""   ""; \
         emit_agy orchcarbon gemini-pro-orchestrator       ""   ""; \
